@@ -11,6 +11,7 @@
       "includeFiles": "server/node_modules/pdfkit/js/data/**"
     }
   },
+  "crons": [{ "path": "/api/health", "schedule": "0 12 * * *" }],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }
