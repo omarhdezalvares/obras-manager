@@ -5,7 +5,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { env } from "./env";
-import { notFoundHandler, errorHandler } from "./middleware/errorHandler";
+import { notFoundHandler, errorHandler, asyncHandler } from "./middleware/errorHandler";
+import { prisma } from "./lib/prisma";
 import { aplicarEstadoCuenta } from "./middleware/estadoCuenta";
 
 import { authRouter } from "./modules/auth/auth.routes";
@@ -48,7 +49,11 @@ app.post("/api/facturacion/webhook", express.raw({ type: "application/json" }), 
 app.use(express.json({ limit: "5mb" }));
 app.use(aplicarEstadoCuenta);
 
-app.get("/api/health", (_req, res) => res.json({ ok: true, service: "bitacora-api" }));
+// Toca la DB: el cron diario de Vercel (vercel.json) evita que Supabase free pause el proyecto por inactividad.
+app.get("/api/health", asyncHandler(async (_req, res) => {
+  await prisma.$queryRaw`SELECT 1`;
+  res.json({ ok: true, service: "bitacora-api" });
+}));
 
 app.use("/api/auth", authRouter);
 app.use("/api/obras", obrasRouter);
