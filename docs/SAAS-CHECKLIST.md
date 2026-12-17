@@ -21,7 +21,7 @@
 - [x] Adaptar Express a Vercel: exportar `app` desde una función (`api/index.ts`), `app.listen` solo en local, `web/` como build estático de Vite con rewrites de SPA y `/api/*` a la función. (2026-10-30; proyecto `bitacora`, preview verificado: login, subida directa al bucket, PDF, ZIP. `vercel.json` fija `framework: null` porque con un `Dockerfile` Vercel construye un contenedor; `.vercelignore` evita subir los `.env`)
 - [ ] Verificar duración de función con reportes PDF/Excel/ZIP grandes (`pdfkit`, `exceljs` y `archiver` son JS puro, compatibles).
 - [x] Migrar los datos del piloto (Fly SQLite + `/data/uploads`) a Supabase. (2026-12-17: se decidió no migrarlo, decisión de Omar)
-- [ ] Backups: Supabase diario (plan Pro para PITR) + respaldo del bucket; restauración probada en staging.
+- [ ] Backups: Supabase diario (plan Pro para PITR) + respaldo del bucket; restauración probada en staging. (2026-12-17, rama `saas/respaldos`: Supabase Free no tiene respaldos; workflow diario `respaldo.yml` con pg_dump de `public` + bucket, cifrado, 30 días, y restauración de prueba en cada corrida (filas por tabla + `prisma migrate status`). Restauración de archivos probada con `evidencias-preview` en un bucket temporal. Falta: cargar los 4 secretos en GitHub y la primera corrida real. Guía y opciones de plan en `docs/RESPALDOS.md`)
 - [ ] Previews de Vercel apuntando a Supabase staging, producción a prod. (previews listas 2026-10-30; faltan las variables de Production cuando exista el proyecto prod)
 - [ ] Apagar Fly cuando el piloto esté migrado. (los archivos de Fly ya solo viven en la rama `piloto`; se quitaron de dev el 2026-10-30)
 
