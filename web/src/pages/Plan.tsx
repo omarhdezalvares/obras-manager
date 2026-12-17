@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, apiErrorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useEstadoCuenta } from "../components/AvisoCuenta";
+import { gb } from "../lib/cuenta";
 import { Button, Card, Encabezado, Pill } from "../components/ui";
 
 type PlanPagado = "basico" | "profesional" | "empresa";
@@ -23,13 +24,13 @@ const ESTADO: Record<string, { texto: string; tono: "ok" | "warn" | "crit" | "in
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
 
-function Uso({ etiqueta, usado, limite }: { etiqueta: string; usado: number; limite: number | null }) {
+function Uso({ etiqueta, usado, limite, formato = String }: { etiqueta: string; usado: number; limite: number | null; formato?: (n: number) => string }) {
   const pct = limite ? Math.min(100, Math.round((usado / limite) * 100)) : 0;
   return (
     <div>
       <div className="flex justify-between text-sm">
         <span>{etiqueta}</span>
-        <span className="text-ink-soft">{limite === null ? `${usado} · sin límite` : `${usado} de ${limite}`}</span>
+        <span className="text-ink-soft">{limite === null ? `${formato(usado)} · sin límite` : `${formato(usado)} de ${formato(limite)}`}</span>
       </div>
       {limite !== null && (
         <div className="mt-1.5 h-2 rounded-full bg-[#EDEDEA]">
@@ -113,6 +114,7 @@ export function Plan() {
         <div className="grid gap-4 sm:grid-cols-2">
           <Uso etiqueta="Obras activas" usado={e.uso.obras} limite={e.limites.obras} />
           <Uso etiqueta="Usuarios" usado={e.uso.usuarios} limite={e.limites.usuarios} />
+          <Uso etiqueta="Almacenamiento" usado={e.uso.almacenamientoBytes} limite={e.limites.almacenamientoBytes} formato={gb} />
         </div>
       </Card>
 

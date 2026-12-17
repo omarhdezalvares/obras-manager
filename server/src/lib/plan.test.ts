@@ -24,9 +24,12 @@ test("sin vigencia y plan de pago es solo lectura", () => {
 });
 
 test("limites por plan", () => {
-  assert.deepEqual(limitesDe("profesional"), { obras: 10, usuarios: 30 });
+  const GB = 1024 ** 3;
+  assert.deepEqual(limitesDe("profesional"), { obras: 10, usuarios: 30, almacenamientoBytes: 50 * GB });
+  assert.equal(limitesDe("empresa").almacenamientoBytes, 200 * GB);
+  assert.equal(limitesDe("piloto").almacenamientoBytes, Infinity);
   assert.equal(limitesDe("empresa").obras, Infinity);
   assert.equal(limitesDe("piloto").usuarios, Infinity);
-  assert.deepEqual(limitesDe("trial"), { obras: 3, usuarios: 10 });
-  assert.deepEqual(limitesDe("raro"), { obras: 3, usuarios: 10 });
+  assert.deepEqual(limitesDe("trial"), { obras: 3, usuarios: 10, almacenamientoBytes: 10 * GB });
+  assert.deepEqual(limitesDe("raro"), limitesDe("trial"));
 });

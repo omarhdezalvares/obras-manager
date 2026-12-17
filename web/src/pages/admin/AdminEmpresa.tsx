@@ -5,6 +5,7 @@ import { api, apiErrorMessage } from "../../lib/api";
 import { CANALES, GIROS } from "../../lib/marketing";
 import { Button, Card, Encabezado, Input, Label, Pill, Select } from "../../components/ui";
 import { ESTADO, METODO, NOMBRE_PLAN, etiquetaHistorial, fecha } from "./comun";
+import { EstadoCuenta, gb } from "../../lib/cuenta";
 
 const AVISO_STRIPE = "Esta empresa paga con Stripe; el cambio se revierte en su próximo cobro.";
 const PLANES = ["basico", "profesional", "empresa", "piloto"] as const;
@@ -25,8 +26,8 @@ interface Ficha {
   createdAt: string;
   adminEmail: string | null;
   ultimoAcceso: string | null;
-  uso: { obras: number; usuarios: number };
-  limites: { obras: number | null; usuarios: number | null };
+  uso: EstadoCuenta["uso"];
+  limites: EstadoCuenta["limites"];
   historial: { accion: string; fecha: string; quien: string; cambios: { despues?: { plan?: string }; monto?: number | null; nota?: string | null } | null }[];
 }
 
@@ -99,6 +100,7 @@ export function AdminEmpresa() {
           <Dato etiqueta="Último acceso">{fecha(e.ultimoAcceso)}</Dato>
           <Dato etiqueta="Obras activas">{e.limites.obras === null ? `${e.uso.obras} · sin límite` : `${e.uso.obras} de ${e.limites.obras}`}</Dato>
           <Dato etiqueta="Usuarios">{e.limites.usuarios === null ? `${e.uso.usuarios} · sin límite` : `${e.uso.usuarios} de ${e.limites.usuarios}`}</Dato>
+          <Dato etiqueta="Almacenamiento">{e.limites.almacenamientoBytes === null ? `${gb(e.uso.almacenamientoBytes)} · sin límite` : `${gb(e.uso.almacenamientoBytes)} de ${gb(e.limites.almacenamientoBytes)}`}</Dato>
           <Dato etiqueta="Giro · Canal">{`${e.giro ?? "Sin dato"} · ${e.canal === "Otro" && e.canalDetalle ? `Otro: ${e.canalDetalle}` : (e.canal ?? "Sin dato")}`}</Dato>
         </dl>
       </Card>

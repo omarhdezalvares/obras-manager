@@ -6,15 +6,19 @@ export const DIAS_PRUEBA = 14;
 export const DIAS_GRACIA = 7;
 const DIA_MS = 86_400_000;
 
-const LIMITES: Record<Plan, { obras: number; usuarios: number }> = {
-  trial: { obras: 3, usuarios: 10 },
-  basico: { obras: 3, usuarios: 10 },
-  profesional: { obras: 10, usuarios: 30 },
-  empresa: { obras: Infinity, usuarios: Infinity },
-  piloto: { obras: Infinity, usuarios: Infinity },
+const GB = 1024 ** 3;
+type Limites = { obras: number; usuarios: number; almacenamientoBytes: number };
+
+// Empresa: 200 GB y mas bajo acuerdo (se sube el plan a mano, p. ej. a piloto).
+const LIMITES: Record<Plan, Limites> = {
+  trial: { obras: 3, usuarios: 10, almacenamientoBytes: 10 * GB },
+  basico: { obras: 3, usuarios: 10, almacenamientoBytes: 10 * GB },
+  profesional: { obras: 10, usuarios: 30, almacenamientoBytes: 50 * GB },
+  empresa: { obras: Infinity, usuarios: Infinity, almacenamientoBytes: 200 * GB },
+  piloto: { obras: Infinity, usuarios: Infinity, almacenamientoBytes: Infinity },
 };
 
-export function limitesDe(plan: string): { obras: number; usuarios: number } {
+export function limitesDe(plan: string): Limites {
   return LIMITES[plan as Plan] ?? LIMITES.trial;
 }
 

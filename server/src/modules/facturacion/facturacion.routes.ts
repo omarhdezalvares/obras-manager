@@ -29,7 +29,7 @@ facturacionRouter.get(
       finGracia: t.vigenteHasta ? finDeGracia(t.vigenteHasta) : null,
       metodoPago: t.metodoPago,
       tieneSuscripcion: Boolean(t.stripeSubscriptionId),
-      limites: { obras: sinInfinito(lim.obras), usuarios: sinInfinito(lim.usuarios) },
+      limites: { obras: sinInfinito(lim.obras), usuarios: sinInfinito(lim.usuarios), almacenamientoBytes: sinInfinito(lim.almacenamientoBytes) },
       uso: await uso(t.id),
       cobroConfigurado: Boolean(env.stripe),
     });
