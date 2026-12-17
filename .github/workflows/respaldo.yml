@@ -1,0 +1,117 @@
+name: Respaldo
+
+# Diario: respalda la base (schema public) y el bucket de produccion, restaura la base en un
+# Postgres desechable y compara filas tabla por tabla. Si algo no cuadra, el job falla.
+# En un PR que toque el respaldo corre un simulacro con una base de demo: no usa secretos.
+# Como restaurar: docs/RESPALDOS.md.
+on:
+  schedule:
+    - cron: "0 9 * * *" # 03:00 en CDMX
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/respaldo.yml
+      - server/scripts/respaldo-archivos.ts
+
+concurrency: respaldo
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      LOCAL: postgresql://postgres:postgres@localhost:5432
+      REAL: ${{ github.event_name != 'pull_request' }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+
+      # El pg_dump del runner es mas viejo que Supabase (Postgres 17) y se niega a respaldarlo.
+      - name: Cliente de Postgres 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Origen
+        env:
+          ORIGEN_REAL: ${{ secrets.RESPALDO_DATABASE_URL }}
+        run: |
+          if [ "$REAL" = true ]; then
+            [ -n "$ORIGEN_REAL" ] || { echo "::error::Falta el secreto RESPALDO_DATABASE_URL (ver docs/RESPALDOS.md)"; exit 1; }
+            echo "::add-mask::$ORIGEN_REAL"
+            echo "ORIGEN=$ORIGEN_REAL" >> "$GITHUB_ENV"
+          else
+            psql "$LOCAL/postgres" -qc "create database origen"
+            DATABASE_URL="$LOCAL/origen" DIRECT_URL="$LOCAL/origen" npx prisma migrate deploy
+            DATABASE_URL="$LOCAL/origen" DIRECT_URL="$LOCAL/origen" npx tsx prisma/seed.ts
+            echo "ORIGEN=$LOCAL/origen" >> "$GITHUB_ENV"
+          fi
+
+      - name: Respaldo de la base
+        run: |
+          mkdir -p ../respaldo
+          cuenta() { psql "$1" -At -F ' ' -c "select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1"; }
+          cuenta "$ORIGEN" | LC_ALL=C sort > ../antes.txt
+          pg_dump "$ORIGEN" --format=custom --schema=public --no-owner --no-privileges --file=../respaldo/base.dump
+          cuenta "$ORIGEN" | LC_ALL=C sort > ../despues.txt
+          ls -la ../respaldo/base.dump
+
+      - name: Restauracion de prueba
+        run: |
+          psql "$LOCAL/postgres" -qc "create database restaurada"
+          # Toda base nueva ya trae el schema public: se salta su CREATE SCHEMA.
+          pg_restore --list ../respaldo/base.dump | grep -v ' SCHEMA - public ' > ../indice.txt
+          pg_restore --dbname="$LOCAL/restaurada" --no-owner --no-privileges --exit-on-error --use-list=../indice.txt ../respaldo/base.dump
+          psql "$LOCAL/restaurada" -At -F ' ' -c "select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1" | LC_ALL=C sort > ../restaurada.txt
+          # Cada tabla debe tener lo mismo que el origen antes o despues del dump (puede haber escrituras en medio).
+          LC_ALL=C join ../antes.txt ../despues.txt | LC_ALL=C join - ../restaurada.txt | awk '
+            { print; if ($4 != $2 && $4 != $3) { malo = 1; print "::error::" $1 ": restauradas " $4 ", origen " $2 "/" $3 } }
+            END { exit malo }'
+          [ "$(wc -l < ../restaurada.txt)" = "$(wc -l < ../antes.txt)" ] || { echo "::error::No se restauraron todas las tablas"; exit 1; }
+          # La restaurada debe quedar al dia con las migraciones del repo.
+          DATABASE_URL="$LOCAL/restaurada" DIRECT_URL="$LOCAL/restaurada" npx prisma migrate status
+
+      - name: Respaldo de archivos
+        if: env.REAL == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.RESPALDO_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.RESPALDO_SERVICE_KEY }}
+          STORAGE_BUCKET: evidencias
+        run: npx tsx scripts/respaldo-archivos.ts --bajar ../respaldo/archivos
+
+      - name: Cifrar y guardar
+        if: env.REAL == 'true'
+        env:
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          [ -n "$RESPALDO_CLAVE" ] || { echo "::error::Falta el secreto RESPALDO_CLAVE"; exit 1; }
+          # El repo es publico: el artefacto solo se sube cifrado.
+          tar -C .. -czf - respaldo | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:RESPALDO_CLAVE -out "../respaldo-$(date -u +%F).tgz.enc"
+          rm -rf ../respaldo
+          ls -la ../respaldo-*.tgz.enc
+
+      - uses: actions/upload-artifact@v4
+        if: env.REAL == 'true'
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: respaldo-*.tgz.enc
+          retention-days: 30
