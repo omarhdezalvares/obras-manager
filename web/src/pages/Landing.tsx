@@ -454,19 +454,19 @@ function PorQue() {
 }
 
 const PLANES: { nombre: string; precio: string; para: string; incluye: string[]; destacado?: boolean }[] = [
-  { nombre: "Básico", precio: "1,290", para: "Para arrancar con tus primeras obras.", incluye: ["Hasta 3 obras activas", "Hasta 10 usuarios", "Soporte por WhatsApp"] },
+  { nombre: "Básico", precio: "1,290", para: "Para arrancar con tus primeras obras.", incluye: ["Hasta 3 obras activas", "Hasta 10 usuarios", "10 GB para fotos y documentos", "Soporte por WhatsApp"] },
   {
     nombre: "Profesional",
     precio: "2,690",
     para: "Para la empresa que ya lleva varias obras a la vez.",
-    incluye: ["Hasta 10 obras activas", "Hasta 30 usuarios", "Reportes avanzados", "Control de herramientas"],
+    incluye: ["Hasta 10 obras activas", "Hasta 30 usuarios", "50 GB para fotos y documentos", "Reportes avanzados", "Control de herramientas"],
     destacado: true,
   },
   {
     nombre: "Empresa",
     precio: "5,490",
     para: "Para operaciones grandes o con varias especialidades.",
-    incluye: ["Obras y usuarios ilimitados", "Soporte prioritario", "Capacitación cada trimestre"],
+    incluye: ["Obras y usuarios ilimitados", "200 GB para fotos y documentos, y más bajo acuerdo", "Soporte prioritario", "Capacitación cada trimestre"],
   },
 ];
 

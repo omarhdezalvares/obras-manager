@@ -92,7 +92,7 @@ adminRouter.get(
       adminEmail: adminEmailDe(usuarios),
       ultimoAcceso: ultimoAccesoDe(usuarios),
       uso: usado,
-      limites: { obras: sinInfinito(lim.obras), usuarios: sinInfinito(lim.usuarios) },
+      limites: { obras: sinInfinito(lim.obras), usuarios: sinInfinito(lim.usuarios), almacenamientoBytes: sinInfinito(lim.almacenamientoBytes) },
       historial: logs.map((l) => ({
         accion: l.accion,
         fecha: l.createdAt,

@@ -7,6 +7,7 @@ import { asyncHandler } from "../../middleware/errorHandler";
 import { assertObraVisible } from "../../lib/obraScope";
 import { writeAuditLog } from "../../lib/audit";
 import { ROLES } from "../../lib/roles";
+import { assertCabeArchivo } from "../../lib/limites";
 import { EXTENSION_POR_MIME, MAX_BYTES, borrar, esKeyDelTenant, infoArchivo, nuevaKey, urlDeSubida, urlsDeLectura } from "../../lib/storage";
 
 export const evidenciasRouter = Router();
@@ -38,8 +39,10 @@ evidenciasRouter.post(
   "/subida",
   rateLimit("upload", 200, 60 * 60 * 1000, (req) => req.user!.sub),
   asyncHandler(async (req, res) => {
-    const { entidadTipo, entidadId, tipoMime } = subidaSchema.parse(req.body);
+    const { entidadTipo, entidadId, tipoMime, tamanoBytes } = subidaSchema.parse(req.body);
     await assertAccesoEntidad(req, entidadTipo, entidadId);
+    // shortcut: usa el tamano que reporta el navegador (max 15MB por archivo); revisar el real en el paso 2 si alguien abusa.
+    await assertCabeArchivo(req.user!.tenantId, tamanoBytes);
     const objectKey = nuevaKey(req.user!.tenantId, tipoMime);
     res.json({ objectKey, uploadUrl: await urlDeSubida(objectKey) });
   })
