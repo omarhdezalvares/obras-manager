@@ -12,10 +12,11 @@ import { esImagenCompatible, generarReporteAvancesPdf, reducirFoto } from "../..
 import { descargar, descargarVarios } from "../../lib/storage";
 import { writeAuditLog } from "../../lib/audit";
 
-// Topes medidos en Vercel (60 s por funcion): ver docs/SAAS-CHECKLIST.md.
+// Topes medidos en Vercel (60 s por funcion): 297 fotos = 40 s. Ver docs/SAAS-CHECKLIST.md.
 export const MAX_FOTOS_PDF = 300;
-// shortcut: el ZIP pasa por la funcion y depende del internet del usuario; si se necesitan obras completas, armarlo en segundo plano en el bucket y dar un link firmado.
-export const MAX_BYTES_ZIP = 300 * 1024 * 1024;
+// Vercel corto la entrega a ~128 s con el usuario bajando a 1-2 MB/s: 100 MB alcanza desde ~1 MB/s.
+// shortcut: el ZIP pasa por la funcion y depende del internet del usuario; para obras completas, que el navegador baje las fotos con URLs firmadas y arme el ZIP.
+export const MAX_BYTES_ZIP = 100 * 1024 * 1024;
 
 export const avancesRouter = Router({ mergeParams: true });
 avancesRouter.use(requireAuth);
