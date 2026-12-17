@@ -39,7 +39,7 @@ export function PrimerosPasos({ obras }: { obras: number | undefined }) {
             {hechos} de {pasos.length} listos · con esto ya puedes llevar tu primera obra en Bitácora.
           </p>
         </div>
-        <button type="button" onClick={ocultar} className="text-xs text-ink-soft underline hover:text-ink">
+        <button type="button" onClick={ocultar} className="-mr-2 -mt-1 shrink-0 rounded px-2 py-1.5 text-xs text-ink-soft underline hover:text-ink">
           Ocultar
         </button>
       </div>
@@ -52,18 +52,21 @@ export function PrimerosPasos({ obras }: { obras: number | undefined }) {
             >
               {p.hecho ? "✓" : i + 1}
             </span>
-            <div className="min-w-0 flex-1">
-              <p className={`text-sm font-medium ${p.hecho ? "text-ink-soft line-through" : "text-ink"}`}>
-                {p.titulo}
-                <span className="sr-only">{p.hecho ? " (listo)" : " (pendiente)"}</span>
-              </p>
-              {!p.hecho && <p className="text-xs text-ink-soft">{p.detalle}</p>}
+            {/* En movil el enlace va debajo del texto para no dejarlo en una columna angosta. */}
+            <div className="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-3">
+              <div className="min-w-0">
+                <p className={`text-sm font-medium ${p.hecho ? "text-ink-soft line-through" : "text-ink"}`}>
+                  {p.titulo}
+                  <span className="sr-only">{p.hecho ? " (listo)" : " (pendiente)"}</span>
+                </p>
+                {!p.hecho && <p className="text-xs text-ink-soft">{p.detalle}</p>}
+              </div>
+              {!p.hecho && (
+                <Link to={p.to} className="mt-1 inline-block shrink-0 text-sm font-medium text-accent sm:mt-0">
+                  {p.accion}
+                </Link>
+              )}
             </div>
-            {!p.hecho && (
-              <Link to={p.to} className="shrink-0 text-sm font-medium text-accent">
-                {p.accion}
-              </Link>
-            )}
           </li>
         ))}
       </ol>
