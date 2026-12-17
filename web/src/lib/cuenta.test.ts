@@ -26,3 +26,11 @@ test("solo lectura y activa", () => {
   );
   assert.equal(mensajeCuenta({ estado: "activa", vigenteHasta: en(20), finGracia: en(27) }, hoy), null);
 });
+
+test("avisa del almacenamiento al 80% y cuando se llena", () => {
+  const GB = 1024 ** 3;
+  const e = (usado: number) => ({ estado: "activa", vigenteHasta: en(20), finGracia: en(27), uso: { obras: 0, usuarios: 0, almacenamientoBytes: usado }, limites: { obras: 3, usuarios: 10, almacenamientoBytes: 10 * GB } }) as const;
+  assert.equal(mensajeCuenta(e(7.9 * GB), hoy), null);
+  assert.equal(mensajeCuenta(e(8 * GB), hoy), "Llevas 8 GB de 10 GB de almacenamiento.");
+  assert.match(mensajeCuenta(e(10 * GB), hoy)!, /lleno/);
+});

@@ -74,3 +74,19 @@ test("plan empresa no tiene limite", async () => {
   assert.equal((await pedir("POST", "/api/obras", { nombre: "Sin limite" })).status, 201);
   assert.equal((await pedir("POST", "/api/usuarios", { email: "once@limites.test", password: "Segura#2026x", rolId })).status, 201);
 });
+
+test("almacenamiento: lleno bloquea subir; el uso sale en el estado de cuenta", async () => {
+  await prisma.tenant.update({ where: { id: tenantId }, data: { plan: "basico" } });
+  // 5 x 2.147 GB = 10.735e9 bytes, a ~2.4 MB de los 10 GB del plan basico.
+  for (let i = 0; i < 5; i++)
+    await prisma.evidencia.create({ data: { tenantId, entidadTipo: "herramienta", entidadId: "h", objectKey: `k${i}`, tamanoBytes: 2_147_000_000, subidaPor: "x" } });
+  const estado = await (await pedir("GET", "/api/facturacion/estado")).json();
+  assert.equal(estado.uso.almacenamientoBytes, 10_735_000_000);
+  assert.equal(estado.limites.almacenamientoBytes, 10 * 1024 ** 3);
+  const r = await pedir("POST", "/api/evidencias/subida", { entidadTipo: "herramienta", entidadId: "h", tipoMime: "image/jpeg", tamanoBytes: 5_000_000 });
+  assert.equal(r.status, 403);
+  assert.match((await r.json()).error, /10 GB de almacenamiento/);
+  await prisma.tenant.update({ where: { id: tenantId }, data: { plan: "piloto" } });
+  const { assertCabeArchivo } = await import("./limites");
+  await assertCabeArchivo(tenantId, 5_000_000); // piloto: sin limite
+});

@@ -34,9 +34,9 @@
 
 ## 🟠 Necesario para cobrar
 - [x] Planes y cobro con Stripe (2026-11-26, en dev): Checkout (tarjeta), suscripción con factura SPEI, Customer Portal, webhook que mueve `plan`/`vigenteHasta`. Probado en modo prueba en la preview `bitacora-cobro-prueba.vercel.app`: tarjeta 4242 y SPEI durante la prueba. Para producción: llaves reales, `npx tsx scripts/stripe-setup.ts --webhook-url https://<dominio>/api/facturacion/webhook` y variables en Vercel Production; falta probar una factura SPEI con monto > 0.
-- [ ] Límites por plan: obras activas y usuarios listos (`server/src/lib/limites.ts`, en dev); almacenamiento pendiente.
+- [x] Límites por plan: obras activas, usuarios y almacenamiento (`server/src/lib/plan.ts` y `limites.ts`). Almacenamiento (acordado con Omar, 2026-12-17): Básico y prueba 10 GB, Profesional 50 GB, Empresa 200 GB y más bajo acuerdo, piloto sin límite. Aviso al 80 % en la franja de cuenta; al 100 % solo se bloquean subidas nuevas y no se borra nada. Rama `saas/limite-almacenamiento`.
 - [x] Trial y suspensión automática (en dev): 14 días de prueba, 7 de gracia, luego solo lectura; `Tenant.activo=false` suspende en cada petición.
-- [ ] Facturación CFDI (si se vende en México).
+- [x] Facturación CFDI (si se vende en México). Omar la cubre a mano fuera de la app (decisión de Omar, 2026-12-17).
 - [x] Panel super-admin (2026-11-26, rama `saas/super-admin`): tablero de clientes, ficha con pago manual, cambio de plan, suspender/reactivar, giro y canal; tendencias por giro, canal y plan. Registro pide giro y "¿cómo te enteraste?". Para usarlo en un entorno: `SUPERADMIN_EMAILS` en Vercel y `SUPERADMIN_PASSWORD=... npx tsx scripts/crear-superadmin.ts --email <correo>` contra esa base. Pendiente: soporte (entrar como la empresa) quedó fuera. 2026-12-17: activo en producción, con `SUPERADMIN_EMAILS` en Production y la cuenta de Omar creada en `public`.
 
 ## 🟡 Operación

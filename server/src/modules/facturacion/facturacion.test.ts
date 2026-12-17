@@ -66,8 +66,8 @@ test("sin Stripe configurado: estado responde y las acciones dan 503", async () 
   assert.equal(e.cobroConfigurado, false);
   assert.equal(e.plan, "trial");
   assert.equal(e.estado, "prueba");
-  assert.deepEqual(e.uso, { obras: 0, usuarios: 1 });
-  assert.deepEqual(e.limites, { obras: 3, usuarios: 10 });
+  assert.deepEqual(e.uso, { obras: 0, usuarios: 1, almacenamientoBytes: 0 });
+  assert.deepEqual(e.limites, { obras: 3, usuarios: 10, almacenamientoBytes: 10 * 1024 ** 3 });
   assert.equal((await pedir("POST", "/checkout", tokenAdmin, { plan: "basico" })).status, 503);
   assert.equal((await pedir("POST", "/portal", tokenAdmin)).status, 503);
 });
