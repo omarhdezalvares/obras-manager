@@ -18,6 +18,18 @@ model Tenant {
   slug           String   @unique
   plan           String   @default("piloto")
   activo         Boolean  @default(true)
+  // Cobro: el estado (prueba, activa, gracia, solo lectura) se calcula con vigenteHasta (lib/plan.ts).
+  vigenteHasta         DateTime?
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  metodoPago           String? // tarjeta | transferencia
+  origenPago           String? // stripe | manual
+  primerPagoAt         DateTime? // primer pago real (Stripe con monto > 0 o manual): "compro" en tendencias
+  giro                 String?
+  canal                String? // como se entero de Bitacora
+  canalDetalle         String? // texto cuando canal = "Otro"
+  terminosVersion      String? // VERSION_LEGAL que acepto al registrarse
+  terminosAceptadosAt  DateTime?
   rfc            String?
   direccion      String?
   telefono       String?
@@ -377,6 +389,10 @@ model RegistroPendiente {
   empresa      String
   email        String
   passwordHash String
+  giro         String?
+  canal        String?
+  canalDetalle String?
+  terminosVersion String?
   tokenHash    String   @unique
   expiresAt    DateTime
   createdAt    DateTime @default(now())

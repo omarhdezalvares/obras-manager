@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { Login } from "./pages/Login";
 import { Landing } from "./pages/Landing";
 import { Olvide, Registro, Restablecer, Verificar } from "./pages/Acceso";
+import { Privacidad, Terminos } from "./pages/Legal";
 import { Dashboard } from "./pages/Dashboard";
 import { Obras } from "./pages/Obras";
 import { ObraDetail } from "./pages/ObraDetail";
@@ -15,6 +16,10 @@ import { MisHerramientas } from "./pages/MisHerramientas";
 import { Historial } from "./pages/Historial";
 import { Seguridad } from "./pages/Seguridad";
 import { Empresa } from "./pages/Empresa";
+import { Plan } from "./pages/Plan";
+import { AdminEmpresas } from "./pages/admin/AdminEmpresas";
+import { AdminEmpresa } from "./pages/admin/AdminEmpresa";
+import { AdminTendencias } from "./pages/admin/AdminTendencias";
 import { ProcesoSelector } from "./pages/oficial/ProcesoSelector";
 import { AsistenciaWizard } from "./pages/oficial/AsistenciaWizard";
 import { EvidenciaWizard } from "./pages/oficial/EvidenciaWizard";
@@ -35,7 +40,11 @@ export default function App() {
         <Route path="/registro" element={<Registro />} />
         <Route path="/olvide" element={<Olvide />} />
         <Route path="/restablecer" element={<Restablecer />} />
+      <Route path="/terminos" element={<Terminos />} />
+      <Route path="/privacidad" element={<Privacidad />} />
         <Route path="/verificar" element={<Verificar />} />
+        <Route path="/terminos" element={<Terminos />} />
+        <Route path="/privacidad" element={<Privacidad />} />
         <Route path="*" element={<Login />} />
       </Routes>
     );
@@ -62,6 +71,15 @@ export default function App() {
           path="/empresa"
           element={usuario.rol === "Administrador" ? <Empresa /> : <Navigate to="/" replace />}
         />
+        <Route path="/plan" element={<Plan />} />
+        {/* Solo oculta; el servidor responde 404 a quien no esta en SUPERADMIN_EMAILS. */}
+        {usuario.superAdmin && (
+          <>
+            <Route path="/admin" element={<AdminEmpresas />} />
+            <Route path="/admin/empresas/:id" element={<AdminEmpresa />} />
+            <Route path="/admin/tendencias" element={<AdminTendencias />} />
+          </>
+        )}
         <Route path="/mis-obras" element={<MisObras />} />
         <Route path="/mis-obras/:obraId" element={<ProcesoSelector />} />
         <Route path="/mis-obras/:obraId/asistencia" element={<AsistenciaWizard />} />

@@ -33,11 +33,11 @@
 - [ ] Correo transaccional con Resend (dominio verificado, SPF/DKIM). (código listo, `server/src/lib/correo.ts` vía API REST; `RESEND_API_KEY` cargada en Preview; plantilla HTML de marca lista. Envío real probado en dev el 2026-10-30 (registro con verificación de correo). **Dominio pendiente hasta el paso a prod**: mientras tanto Resend solo entrega al correo del dueño de la cuenta (otros destinatarios → 403). Al tener dominio: verificar SPF/DKIM, cargar `CORREO_REMITENTE` y la key en Production. Sin key en producción los correos responden 503)
 
 ## 🟠 Necesario para cobrar
-- [ ] Planes y cobro con Stripe (`Tenant.plan` existe pero no se usa): Checkout + Customer Portal + webhook que actualiza `plan`/`activo`.
-- [ ] Límites por plan: obras, usuarios, almacenamiento.
-- [ ] Trial y suspensión automática por falta de pago (conectar a `Tenant.activo`).
+- [x] Planes y cobro con Stripe (2026-11-26, en dev): Checkout (tarjeta), suscripción con factura SPEI, Customer Portal, webhook que mueve `plan`/`vigenteHasta`. Probado en modo prueba en la preview `bitacora-cobro-prueba.vercel.app`: tarjeta 4242 y SPEI durante la prueba. Para producción: llaves reales, `npx tsx scripts/stripe-setup.ts --webhook-url https://<dominio>/api/facturacion/webhook` y variables en Vercel Production; falta probar una factura SPEI con monto > 0.
+- [ ] Límites por plan: obras activas y usuarios listos (`server/src/lib/limites.ts`, en dev); almacenamiento pendiente.
+- [x] Trial y suspensión automática (en dev): 14 días de prueba, 7 de gracia, luego solo lectura; `Tenant.activo=false` suspende en cada petición.
 - [ ] Facturación CFDI (si se vende en México).
-- [ ] Panel super-admin: ver, suspender y cambiar plan de empresas; soporte.
+- [x] Panel super-admin (2026-11-26, rama `saas/super-admin`): tablero de clientes, ficha con pago manual, cambio de plan, suspender/reactivar, giro y canal; tendencias por giro, canal y plan. Registro pide giro y "¿cómo te enteraste?". Para usarlo en un entorno: `SUPERADMIN_EMAILS` en Vercel y `SUPERADMIN_PASSWORD=... npx tsx scripts/crear-superadmin.ts --email <correo>` contra esa base. Pendiente: soporte (entrar como la empresa) quedó fuera.
 
 ## 🟡 Operación
 - [ ] Monitoreo de errores (Sentry) y logs estructurados (hoy `console.log`).
@@ -48,7 +48,7 @@
 - [ ] Exportar todos los datos de una empresa y borrarla al terminar el contrato.
 
 ## 🟢 Legal y comercial
-- [ ] Términos y condiciones, aviso de privacidad (LFPDPPP), SLA.
+- [ ] Términos y condiciones, aviso de privacidad (LFPDPPP), SLA. (2026-11-26, rama `saas/legal`: borradores en `/terminos` y `/privacidad` (`web/src/pages/Legal.tsx`), casilla obligatoria en el registro; el Tenant guarda `terminosVersion` y `terminosAceptadosAt`. Falta: revisión de un abogado, correo con dominio propio. SLA no se ofrece por ahora)
 - [x] Landing pública con precios y registro. (2026-10-30, rama `saas/landing`: `web/src/pages/Landing.tsx` en `/` sin sesión, login movido a `/entrar`; precios preliminares del plan de negocios 3.3. Pendiente: que la prueba de 14 días y los límites por plan existan de verdad con Stripe)
   - [x] Landing con el idioma del giro: chat de obra en la portada, franja de giros, problemas que abren su pestaña de la demo. (2026-11-25, rama `saas/landing-giro`)
   - [ ] Número de WhatsApp: poner `VITE_WHATSAPP` en Vercel (solo dígitos con lada); sin él no aparece el botón del cierre.

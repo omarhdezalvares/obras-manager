@@ -7,6 +7,8 @@ import { asyncHandler } from "../../middleware/errorHandler";
 import { HttpError, requireAuth } from "../../middleware/auth";
 import { rateLimit } from "../../middleware/rateLimit";
 import { confirmarRegistro, solicitarRegistro } from "../../lib/empresa";
+import { marketingSchema } from "../../lib/marketing";
+import { esSuperAdmin } from "../../middleware/superAdmin";
 import { enviarLinkPassword, usarTokenPassword } from "../../lib/tokenPassword";
 
 const QUINCE_MIN = 15 * 60 * 1000;
@@ -71,15 +73,19 @@ async function iniciarSesion(usuarioId: string) {
       tenantNombre: usuario.tenant.nombre,
       personaId: usuario.personaId,
       personaNombre: usuario.persona?.nombreCompleto ?? null,
+      superAdmin: esSuperAdmin(usuario.email),
     },
   };
 }
 
-const registroSchema = z.object({
-  empresa: z.string().trim().min(2, "Escribe el nombre de tu empresa").max(120),
-  email: z.string().email(),
-  password: passwordSegura,
-});
+const registroSchema = z
+  .object({
+    empresa: z.string().trim().min(2, "Escribe el nombre de tu empresa").max(120),
+    email: z.string().email(),
+    password: passwordSegura,
+    aceptaTerminos: z.literal(true, { errorMap: () => ({ message: "Acepta los Términos y el Aviso de privacidad" }) }),
+  })
+  .and(marketingSchema);
 
 authRouter.post(
   "/registro",
@@ -192,6 +198,7 @@ authRouter.get(
       tenantNombre: usuario.tenant.nombre,
       personaId: usuario.personaId,
       personaNombre: usuario.persona?.nombreCompleto ?? null,
+      superAdmin: esSuperAdmin(usuario.email),
     });
   })
 );
