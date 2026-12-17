@@ -241,8 +241,15 @@ async function construirHoja(
       include: { obra: true, avancePersonas: { include: { persona: true } } },
       orderBy: { fecha: "desc" },
     });
+    // Un solo conteo agrupado: uno por avance tardaba ~13 s con 180 avances en Vercel.
+    const conteos = await prisma.evidencia.groupBy({
+      by: ["entidadId"],
+      where: { tenantId, entidadTipo: "avance", entidadId: { in: avances.map((a) => a.id) } },
+      _count: { _all: true },
+    });
+    const fotosPorAvance = new Map(conteos.map((c) => [c.entidadId, c._count._all]));
     for (const a of avances) {
-      const evidencias = await prisma.evidencia.count({ where: { entidadTipo: "avance", entidadId: a.id } });
+      const evidencias = fotosPorAvance.get(a.id) ?? 0;
       sheet.addRow({
         obra: a.obra.nombre,
         fecha: a.fecha.toISOString().slice(0, 10),

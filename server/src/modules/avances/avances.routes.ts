@@ -8,9 +8,14 @@ import { asyncHandler } from "../../middleware/errorHandler";
 import { assertObraVisible } from "../../lib/obraScope";
 import { ASISTENCIA_AVANCE_OPERATIVO, ROLES } from "../../lib/roles";
 import { startOfDay } from "../../lib/dates";
-import { esImagenCompatible, generarReporteAvancesPdf } from "../../lib/avancesPdf";
+import { esImagenCompatible, generarReporteAvancesPdf, reducirFoto } from "../../lib/avancesPdf";
 import { descargar, descargarVarios } from "../../lib/storage";
 import { writeAuditLog } from "../../lib/audit";
+
+// Topes medidos en Vercel (60 s por funcion): ver docs/SAAS-CHECKLIST.md.
+export const MAX_FOTOS_PDF = 300;
+// shortcut: el ZIP pasa por la funcion y depende del internet del usuario; si se necesitan obras completas, armarlo en segundo plano en el bucket y dar un link firmado.
+export const MAX_BYTES_ZIP = 300 * 1024 * 1024;
 
 export const avancesRouter = Router({ mergeParams: true });
 avancesRouter.use(requireAuth);
@@ -134,8 +139,11 @@ avancesRouter.get(
             orderBy: { createdAt: "asc" },
           })
         : [];
+    if (evidencias.length > MAX_FOTOS_PDF) {
+      throw new HttpError(400, `El periodo tiene ${evidencias.length} fotos y el reporte admite hasta ${MAX_FOTOS_PDF}. Elige un rango de fechas más corto.`);
+    }
     // pdfkit solo dibuja JPG/PNG: el resto no se descarga, sale como recuadro "no es imagen".
-    const datos = await descargarVarios(evidencias.filter((ev) => esImagenCompatible(ev.tipoMime)).map((ev) => ev.objectKey));
+    const datos = await descargarVarios(evidencias.filter((ev) => esImagenCompatible(ev.tipoMime)).map((ev) => ev.objectKey), 6, reducirFoto);
     const fotosPorAvance = new Map<string, { datos: Buffer | null; tipoMime: string | null; creado: Date }[]>();
     for (const ev of evidencias) {
       const lista = fotosPorAvance.get(ev.entidadId) ?? [];
@@ -191,8 +199,14 @@ avancesRouter.get(
     const obra = await prisma.obra.findFirst({ where: { id: obraId, tenantId: req.user!.tenantId, deletedAt: null } });
     if (!obra) throw new HttpError(404, "Obra no encontrada");
 
+    const { desde, hasta } = reportePdfQuerySchema.parse(req.query);
     const avances = await prisma.avance.findMany({
-      where: { obraId, tenantId: req.user!.tenantId, deletedAt: null },
+      where: {
+        obraId,
+        tenantId: req.user!.tenantId,
+        deletedAt: null,
+        fecha: { gte: desde ? startOfDay(desde) : undefined, lte: hasta ? startOfDay(hasta) : undefined },
+      },
       orderBy: { fecha: "asc" },
     });
     const fechaPorAvance = new Map(avances.map((a) => [a.id, a.fecha.toISOString().slice(0, 10)]));
@@ -205,13 +219,19 @@ avancesRouter.get(
           })
         : [];
 
-    if (evidencias.length === 0) throw new HttpError(404, "Esta obra no tiene fotos registradas para descargar");
+    if (evidencias.length === 0) throw new HttpError(404, "No hay fotos registradas en ese periodo");
+    const bytes = evidencias.reduce((s, ev) => s + (ev.tamanoBytes ?? 0), 0);
+    if (bytes > MAX_BYTES_ZIP) {
+      const mb = (n: number) => Math.round(n / 1024 / 1024);
+      throw new HttpError(400, `Las fotos del periodo pesan ${mb(bytes)} MB y la descarga admite hasta ${mb(MAX_BYTES_ZIP)} MB. Elige un rango de fechas más corto.`);
+    }
 
     const nombreZip = `fotos-${obra.nombre.replace(/[^a-z0-9]+/gi, "-")}-${new Date().toISOString().slice(0, 10)}.zip`;
     res.setHeader("Content-Type", "application/zip");
     res.setHeader("Content-Disposition", `attachment; filename="${nombreZip}"`);
 
-    const archive = archiver("zip", { zlib: { level: 9 } });
+    // Sin compresion: las fotos ya vienen comprimidas y deflate solo gastaba CPU del tiempo de la funcion.
+    const archive = archiver("zip", { store: true });
     // El .zip se transmite en streaming (headers ya enviados): un error aqui
     // no puede convertirse en una respuesta JSON de error, solo se corta la
     // conexion.
