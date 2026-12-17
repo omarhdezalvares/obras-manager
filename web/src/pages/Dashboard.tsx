@@ -9,6 +9,7 @@ import { etiquetaEstadoObra } from "../lib/etiquetas";
 import { haceDias, pesos, pesosCorto, useIndicadores } from "../lib/indicadores";
 import { EmptyState, Encabezado, FilaKpis, Kpi, ListaCard, Pill, Tabla, td, th } from "../components/ui";
 import { BarraConsumo, ColumnasApiladas, Leyenda, MapaCalor, SERIE } from "../components/graficas";
+import { PrimerosPasos } from "../components/PrimerosPasos";
 
 interface Pendiente {
   titulo: string;
@@ -85,6 +86,8 @@ export function Dashboard() {
   return (
     <div className="space-y-6">
       <Encabezado titulo="Dashboard" subtitulo={`${fechaLarga(hoy)} · ${obras.length} ${obras.length === 1 ? "obra" : "obras"}`} />
+
+      <PrimerosPasos obras={obrasQuery.data?.length} />
 
       <FilaKpis>
         <Kpi label="Obras activas" valor={activas.length} nota={`de ${obras.length} obras`} />

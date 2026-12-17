@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import sharp from "sharp";
 import { isoLocal } from "./dates";
 import { COLOR_HEX, textoSobre } from "./marca";
 
@@ -55,6 +56,16 @@ interface AvanceConEvidencias {
 }
 
 const esImagen = (tipoMime: string | null) => !!tipoMime && tipoMime.startsWith("image/");
+
+// Cada celda mide ~166 pt (2.3"): 800 px da ~300 dpi. La foto original de celular (3-8 MB) haria
+// que un mes de evidencias pese cientos de MB. null si la imagen esta danada: sale como "no disponible".
+export async function reducirFoto(original: Buffer): Promise<Buffer | null> {
+  try {
+    return await sharp(original).rotate().flatten({ background: "#ffffff" }).resize(800, 800, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
+  } catch {
+    return null;
+  }
+}
 export const esImagenCompatible = (tipoMime: string | null) => !!tipoMime && /^image\/(jpe?g|png)$/i.test(tipoMime);
 const capitalizar = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const fechaLarga = (d: Date) => d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });

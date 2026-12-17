@@ -39,11 +39,10 @@ export function AvancesTab({
   const [descripcion, setDescripcion] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ultimoId, setUltimoId] = useState<string | null>(null);
-  const [errorFotos, setErrorFotos] = useState<string | null>(null);
-  const [descargandoFotos, setDescargandoFotos] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [mostrarForm, setMostrarForm] = useState(!!registrarAlAbrir);
-  const [mostrarPdf, setMostrarPdf] = useState(false);
+  const [descarga, setDescarga] = useState<keyof typeof DESCARGAS | null>(null);
+  const alternar = (tipo: keyof typeof DESCARGAS) => setDescarga((d) => (d === tipo ? null : tipo));
 
   const query = useQuery({
     queryKey: ["avances", obraId],
@@ -67,18 +66,6 @@ export function AvancesTab({
     mutation.mutate();
   }
 
-  async function descargarFotos() {
-    setErrorFotos(null);
-    setDescargandoFotos(true);
-    try {
-      const res = await api.get(`/obras/${obraId}/avances/fotos.zip`, { responseType: "blob" });
-      descargarBlob(res.data, "application/zip", `fotos-${obraNombre.replace(/[^a-z0-9]+/gi, "-")}-${hoyLocal()}.zip`);
-    } catch (err) {
-      setErrorFotos(apiErrorMessage(err));
-    } finally {
-      setDescargandoFotos(false);
-    }
-  }
 
   // Historial primero; capturar y el PDF se abren desde el encabezado.
   return (
@@ -90,16 +77,15 @@ export function AvancesTab({
             <Button onClick={() => setMostrarForm((v) => !v)}>{mostrarForm ? "Cancelar" : "+ Registrar evidencia"}</Button>
           )}
           {esAdmin && (
-            <Button variant="secondary" onClick={() => setMostrarPdf((v) => !v)}>
-              {mostrarPdf ? "Cerrar reporte" : "Descargar reporte PDF"}
+            <Button variant="secondary" onClick={() => alternar("pdf")}>
+              {descarga === "pdf" ? "Cerrar reporte" : "Descargar reporte PDF"}
             </Button>
           )}
-          <Button variant="secondary" onClick={descargarFotos} disabled={descargandoFotos}>
-            {descargandoFotos ? "Descargando…" : "Descargar todas las fotos"}
+          <Button variant="secondary" onClick={() => alternar("zip")}>
+            {descarga === "zip" ? "Cerrar descarga" : "Descargar fotos"}
           </Button>
         </div>
       </div>
-      {errorFotos && <p className="text-sm text-crit">{errorFotos}</p>}
 
       {puedeOperar && (mostrarForm || ultimoId) && (
         <Card>
@@ -134,7 +120,7 @@ export function AvancesTab({
         </Card>
       )}
 
-      {esAdmin && mostrarPdf && <ReportePdfCard obraId={obraId} obraNombre={obraNombre} />}
+      {descarga && (descarga === "zip" || esAdmin) && <DescargaCard key={descarga} obraId={obraId} obraNombre={obraNombre} tipo={descarga} />}
 
       <div>
         {query.data?.length === 0 && <EmptyState>Aun no hay evidencias registradas en esta obra.</EmptyState>}
@@ -229,21 +215,44 @@ function EditarEvidenciaCard({ obraId, avance, onDone }: { obraId: string; avanc
   );
 }
 
-function ReportePdfCard({ obraId, obraNombre }: { obraId: string; obraNombre: string }) {
+const DESCARGAS = {
+  pdf: {
+    ruta: "reporte-pdf",
+    mime: "application/pdf",
+    archivo: "evidencias",
+    titulo: "Reporte de evidencias para el cliente",
+    texto:
+      "Genera un PDF con formato profesional: encabezado de la obra y las evidencias dia por dia con su descripcion y fotos, listo para enviarlo al cliente. Filtra por fecha o dejalo vacio para incluir todo el historial.",
+    boton: "Descargar reporte PDF",
+  },
+  zip: {
+    ruta: "fotos.zip",
+    mime: "application/zip",
+    archivo: "fotos",
+    titulo: "Descargar fotos originales",
+    texto:
+      "Descarga las fotos en un .zip, en una carpeta por fecha. Si la obra tiene muchas fotos, elige un rango de fechas (por ejemplo, un mes a la vez).",
+    boton: "Descargar fotos (.zip)",
+  },
+} as const;
+
+function DescargaCard({ obraId, obraNombre, tipo }: { obraId: string; obraNombre: string; tipo: keyof typeof DESCARGAS }) {
+  const d = DESCARGAS[tipo];
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [generando, setGenerando] = useState(false);
 
-  async function generarPdf() {
+  async function descargar() {
     setError(null);
     setGenerando(true);
     try {
-      const res = await api.get(`/obras/${obraId}/avances/reporte-pdf`, {
+      const res = await api.get(`/obras/${obraId}/avances/${d.ruta}`, {
         params: { desde: desde || undefined, hasta: hasta || undefined },
         responseType: "blob",
       });
-      descargarBlob(res.data, "application/pdf", `evidencias-${obraNombre.replace(/[^a-z0-9]+/gi, "-")}-${hoyLocal()}.pdf`);
+      const ext = tipo === "pdf" ? "pdf" : "zip";
+      descargarBlob(res.data, d.mime, `${d.archivo}-${obraNombre.replace(/[^a-z0-9]+/gi, "-")}-${hoyLocal()}.${ext}`);
     } catch (err) {
       setError(apiErrorMessage(err));
     } finally {
@@ -253,11 +262,8 @@ function ReportePdfCard({ obraId, obraNombre }: { obraId: string; obraNombre: st
 
   return (
     <Card>
-      <h2 className="mb-1 font-semibold text-ink">Reporte de evidencias para el cliente</h2>
-      <p className="mb-3 text-xs text-ink-soft">
-        Genera un PDF con formato profesional: encabezado de la obra y las evidencias dia por dia con su descripcion
-        y fotos, listo para enviarlo al cliente. Filtra por fecha o dejalo vacio para incluir todo el historial.
-      </p>
+      <h2 className="mb-1 font-semibold text-ink">{d.titulo}</h2>
+      <p className="mb-3 text-xs text-ink-soft">{d.texto}</p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <Label>Desde</Label>
@@ -269,8 +275,8 @@ function ReportePdfCard({ obraId, obraNombre }: { obraId: string; obraNombre: st
         </div>
       </div>
       {error && <p className="mt-2 text-sm text-crit">{error}</p>}
-      <Button variant="secondary" className="mt-3" onClick={generarPdf} disabled={generando}>
-        {generando ? "Generando…" : "Descargar reporte PDF"}
+      <Button variant="secondary" className="mt-3" onClick={descargar} disabled={generando}>
+        {generando ? "Generando…" : d.boton}
       </Button>
     </Card>
   );

@@ -81,11 +81,19 @@ export async function descargar(key: string): Promise<Buffer | null> {
 }
 
 // Descarga en tandas para no abrir cientos de conexiones a la vez en reportes grandes.
-export async function descargarVarios(keys: string[], tanda = 6): Promise<Map<string, Buffer | null>> {
+// `transformar` se aplica al llegar cada archivo: asi solo se guarda en memoria el resultado (p. ej. la foto reducida).
+export async function descargarVarios(
+  keys: string[],
+  tanda = 6,
+  transformar: (b: Buffer) => Promise<Buffer | null> = async (b) => b
+): Promise<Map<string, Buffer | null>> {
   const datos = new Map<string, Buffer | null>();
   for (let i = 0; i < keys.length; i += tanda) {
     const grupo = keys.slice(i, i + tanda);
-    const res = await Promise.all(grupo.map(descargar));
+    const res = await Promise.all(grupo.map(async (k) => {
+      const b = await descargar(k);
+      return b && transformar(b);
+    }));
     grupo.forEach((k, j) => datos.set(k, res[j]));
   }
   return datos;
