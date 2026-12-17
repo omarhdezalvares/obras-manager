@@ -53,7 +53,7 @@
   - [x] Landing con el idioma del giro: chat de obra en la portada, franja de giros, problemas que abren su pestaña de la demo. (2026-11-25, rama `saas/landing-giro`)
   - [ ] Número de WhatsApp: poner `VITE_WHATSAPP` en Vercel (solo dígitos con lada); sin él no aparece el botón del cierre.
   - [ ] Cita de Edgar: llenar `CITA` en `web/src/pages/Landing.tsx` con texto, nombre y cargo; mientras sea `null` no se muestra.
-- [ ] Recorrido de bienvenida en la app (crear primera obra, invitar equipo).
+- [x] Recorrido de bienvenida en la app (crear primera obra, invitar equipo). (2026-12-17, rama `saas/bienvenida`: tarjeta "Primeros pasos" en el Dashboard para el Administrador, `web/src/components/PrimerosPasos.tsx`: crear obra, dar de alta personas, invitar un usuario. Cada paso se marca solo con los datos reales; se oculta al terminar o con "Ocultar". Probada en el navegador a 1280 y 390 px: sin errores ni desborde, "Ocultar" persiste al recargar)
 - [ ] Canal de soporte y documentación de ayuda.
 
 ## Notas / decisiones
