@@ -29,7 +29,7 @@ Sin secretos, la corrida diaria falla a propósito: un respaldo que no corre no 
    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in respaldo-AAAA-MM-DD.tgz.enc -pass pass:'<RESPALDO_CLAVE>' | tar -xzf -
    ```
    Queda `respaldo/base.dump` y `respaldo/archivos/`.
-3. **Base:** restaurar en una base **nueva** (otro proyecto de Supabase o un schema vacío), nunca encima de producción:
+3. **Base:** restaurar en una base **nueva** (un proyecto nuevo de Supabase o un Postgres 17 local), nunca encima de producción. El respaldo se restaura en el schema `public` de esa base:
    ```bash
    pg_restore --list respaldo/base.dump | grep -v ' SCHEMA - public ' > indice.txt
    pg_restore --dbname="<url de la base nueva>" --no-owner --no-privileges --exit-on-error --use-list=indice.txt respaldo/base.dump
