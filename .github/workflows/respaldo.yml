@@ -78,7 +78,9 @@ jobs:
       - name: Restauracion de prueba
         run: |
           psql "$LOCAL/postgres" -qc "create database restaurada"
-          pg_restore --dbname="$LOCAL/restaurada" --no-owner --no-privileges --exit-on-error ../respaldo/base.dump
+          # Toda base nueva ya trae el schema public: se salta su CREATE SCHEMA.
+          pg_restore --list ../respaldo/base.dump | grep -v ' SCHEMA - public ' > ../indice.txt
+          pg_restore --dbname="$LOCAL/restaurada" --no-owner --no-privileges --exit-on-error --use-list=../indice.txt ../respaldo/base.dump
           psql "$LOCAL/restaurada" -At -F ' ' -c "select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1" | LC_ALL=C sort > ../restaurada.txt
           # Cada tabla debe tener lo mismo que el origen antes o despues del dump (puede haber escrituras en medio).
           LC_ALL=C join ../antes.txt ../despues.txt | LC_ALL=C join - ../restaurada.txt | awk '

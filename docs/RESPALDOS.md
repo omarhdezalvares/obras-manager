@@ -31,8 +31,10 @@ Sin secretos, la corrida diaria falla a propósito: un respaldo que no corre no 
    Queda `respaldo/base.dump` y `respaldo/archivos/`.
 3. **Base:** restaurar en una base **nueva** (otro proyecto de Supabase o un schema vacío), nunca encima de producción:
    ```bash
-   pg_restore --dbname="<url de la base nueva>" --no-owner --no-privileges --exit-on-error respaldo/base.dump
+   pg_restore --list respaldo/base.dump | grep -v ' SCHEMA - public ' > indice.txt
+   pg_restore --dbname="<url de la base nueva>" --no-owner --no-privileges --exit-on-error --use-list=indice.txt respaldo/base.dump
    ```
+   La primera línea salta el `CREATE SCHEMA public`, que ya existe en cualquier base nueva.
    Necesita `pg_restore` 17 o más nuevo.
 4. **Archivos:** desde `server/`, con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `STORAGE_BUCKET=<bucket nuevo>`:
    ```bash
